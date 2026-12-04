@@ -1,0 +1,30 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>EmotiKids smoke</title><style>body{font-family:monospace;margin:0}#result{white-space:pre-wrap;padding:12px}iframe{width:100%;height:700px;border:0}</style></head><body><pre id="result">RUNNING</pre><iframe id="sut" src="../index.html" title="Aplicación bajo prueba"></iframe><script>
+(async function(){
+  const out=document.getElementById('result'); const frame=document.getElementById('sut'); const errors=[];
+  const params=new URLSearchParams(location.search); const requestedWidth=Number(params.get('width'))||innerWidth; const requestedHeight=Number(params.get('height'))||700; frame.style.width=requestedWidth+'px'; frame.style.height=requestedHeight+'px';
+  function assert(value,message){if(!value)throw new Error(message)}
+  function click(doc,selector){const el=doc.querySelector(selector);assert(el,'No existe '+selector);el.click()}
+  function tick(){return new Promise(r=>setTimeout(r,25))}
+  try{
+    await new Promise((resolve,reject)=>{frame.onload=resolve;setTimeout(()=>reject(new Error('Timeout de carga')),3000)});
+    const w=frame.contentWindow,d=w.document; frame.style.width=(requestedWidth+(requestedWidth-d.documentElement.clientWidth))+'px'; await tick(); w.addEventListener('error',e=>errors.push(e.message));
+    w.localStorage.clear(); click(d,'[data-action="new-session"]'); await tick();
+    click(d,'[data-action="toggle-emotion"][data-id="alegria"]'); click(d,'[data-action="toggle-emotion"][data-id="miedo"]'); click(d,'[data-action="toggle-unknown"]');
+    assert(d.querySelectorAll('[data-action="toggle-emotion"][aria-pressed="true"]').length===2,'No conservó emociones múltiples');
+    assert(d.querySelector('[data-action="toggle-unknown"]').getAttribute('aria-pressed')==='true','No sé no coexistió');
+    click(d,'[data-action="next"]'); await tick();
+    click(d,'[data-action="intensity"][data-id="alegria"][data-value="5"]'); click(d,'[data-action="intensity"][data-id="miedo"][data-value="2"]'); click(d,'[data-action="next"]');
+    click(d,'[data-action="toggle-region"][data-id="pecho"]');click(d,'[data-action="toggle-region"][data-id="manos"]');assert(d.querySelectorAll('.body-marks input').length===2,'No conservó varias marcas');click(d,'[data-action="next"]');
+    const situation=d.querySelector('#situation');situation.value='En el recreo';situation.dispatchEvent(new Event('input',{bubbles:true}));click(d,'[data-action="next"]');
+    assert(!d.querySelector('[data-action="strategy"][aria-pressed="true"]'),'Había estrategia preseleccionada');click(d,'[data-action="strategy"][data-kind="unknown"]');click(d,'[data-action="next"]');
+    assert(d.body.textContent.includes('Tu mapa emocional'),'No llegó al mapa');assert(d.body.textContent.includes('No sé cómo me siento'),'Mapa omitió No sé');
+    click(d,'[data-action="open-save"]');const name=d.querySelector('#session-name');name.value='Smoke estable';click(d,'[data-action="confirm-save"]');await tick();
+    const key=w.EmotiKidsDomain.STORAGE_KEY;let lib=JSON.parse(w.localStorage.getItem(key));assert(lib.sessions.length===1,'No guardó sesión');const id=lib.sessions[0].session.id;
+    click(d,'[data-action="open-save"]');click(d,'[data-action="confirm-save"]');lib=JSON.parse(w.localStorage.getItem(key));assert(lib.sessions.length===1&&lib.sessions[0].session.id===id,'Duplicó o cambió ID al actualizar');
+    click(d,'[data-action="finish-child"]');assert(d.body.textContent.includes('Observación profesional'),'No abrió capa profesional final');const note=d.querySelector('#professional-note');note.value='Nota que no debe aparecer en mapa';note.dispatchEvent(new Event('input',{bubbles:true}));click(d,'[data-action="save-note"]');click(d,'[data-action="map"]');assert(!d.querySelector('#app').textContent.includes('Nota que no debe aparecer'),'Nota profesional visible en mapa infantil');
+    const external=performance.getEntriesByType('resource').filter(x=>/^https?:/i.test(x.name));assert(external.length===0,'Hubo solicitudes externas');
+    assert(d.documentElement.scrollWidth<=d.documentElement.clientWidth+1,'Overflow horizontal');assert(errors.length===0,'Errores JS: '+errors.join(','));
+    out.textContent='SMOKE_PASS viewport='+d.documentElement.clientWidth+'x'+d.documentElement.clientHeight+' emotions=2 unknown=coexists bodyMarks=2 persistence=stable-id professional=separate externalRequests=0 consoleErrors=0 overflow=none';out.dataset.status='pass';
+  }catch(e){out.textContent='SMOKE_FAIL '+e.stack;out.dataset.status='fail';document.title='FAIL';}
+})();
+</script></body></html>

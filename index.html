@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>EmotiKids</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="domain.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Saltar al contenido principal</a>
+  <header class="topbar">
+    <button class="brand button-reset" data-action="home" aria-label="Ir al inicio"><span aria-hidden="true">◌</span> EmotiKids</button>
+    <p class="privacy-pill"><span aria-hidden="true">⌂</span> En este dispositivo · sin diagnóstico</p>
+    <button class="ghost compact" data-action="professional">Área profesional</button>
+  </header>
+  <main id="main" tabindex="-1">
+    <noscript><p class="notice">EmotiKids necesita JavaScript activado. No usa servicios externos.</p></noscript>
+    <div id="app" aria-live="polite"></div>
+  </main>
+  <footer>
+    <p>Uso acompañado por una persona profesional · Los datos permanecen en este navegador.</p>
+  </footer>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
